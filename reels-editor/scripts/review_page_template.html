@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__ 편집 검토</title>
+<meta name="claude:search" content="A review page for a vertical short-form video edit. The video player sits on the left with an overall feedback box and send and copy buttons; on the right, one card per kept segment shows its number, time range, thumbnail, editable spoken text, a scene effect dropdown and a memo field, followed by cards for the parts that were cut, which can be restored. Like a video editor's cut list or review sheet.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#121316);--card:light-dark(#fff,#1d1f24);--ink:light-dark(#16181d,#eef0f4);--mute:light-dark(#6b7280,#9aa1ad);--line:light-dark(#e3e5ea,#2e3138);--field:light-dark(#f1f2f5,#262930);--acc:#1f4fff;--warn:#e8590c;--ok:#16a34a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 60px;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+aside{position:sticky;top:16px}
+h1{font-size:22px;line-height:1.2;margin:0 0 6px;font-weight:900}
+.sub{color:var(--mute);font-size:13px;margin:0 0 12px}
+video{width:100%;aspect-ratio:9/16;max-height:62vh;background:#000;border-radius:14px;display:block;object-fit:contain}
+.vtabs{display:flex;gap:6px;margin:10px 0 4px}
+.vtabs button{flex:1;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.vtabs button.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+label.t{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px}
+textarea,select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid transparent;border-radius:10px;padding:9px 11px;width:100%}
+textarea{resize:vertical}
+textarea:focus,select:focus,input:focus{outline:none;border-color:var(--acc);background:var(--card)}
+.btn{display:block;width:100%;min-height:46px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;margin-top:10px;border:1.5px solid var(--acc)}
+.pri{background:var(--acc);color:#fff}.sec{background:var(--card);color:var(--acc)}
+.btn:focus-visible,.card:focus-visible,.vtabs button:focus-visible{outline:3px solid #9db1ff;outline-offset:2px}
+#msg{font-size:13px;color:var(--ok);margin-top:8px;min-height:20px}
+.count{font-size:13px;color:var(--mute);margin-top:6px}
+main h2{font-size:15px;margin:4px 2px 10px;font-weight:700}
+main h2.cut{margin-top:28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;margin-bottom:12px}
+.card.now{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 25%,transparent)}
+.card.chg{border-left:4px solid var(--warn)}
+.card img{width:72px;height:128px;object-fit:cover;border-radius:10px;cursor:pointer;display:block}
+.hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.hd b{font-size:17px}.hd span{font-size:12px;color:var(--mute)}
+.hd a{font-size:12px;color:var(--acc);cursor:pointer;text-decoration:none}
+.row{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:8px;margin-top:8px}
+.why{font-size:12px;color:var(--warn);margin:2px 0 6px}
+.restore{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px;cursor:pointer;min-height:44px}
+.restore input{width:20px;height:20px;accent-color:var(--acc)}
+.cutcard textarea{opacity:.8}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}aside{position:static}video{max-height:70vh}}
+@media(max-width:480px){.row{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<div class="wrap">
+<aside>
+<h1>__TITLE__ · 편집본 __VER__</h1>
+<p class="sub">__SUB__ 고치고 싶은 구간의 대사를 직접 고치거나 장면·메모를 남기고 "피드백 보내기"를 눌러주세요. 그대로 둘 구간은 손대지 않아도 돼요.</p>
+<video id="v" controls playsinline preload="metadata" src="reel.mp4"></video>
+<div class="vtabs"><button id="tk" class="on" type="button">편집본</button><button id="tc" type="button">잘린 부분 듣기</button></div>
+<label class="t" for="all">전체 피드백 (음악, 속도, 자막 크기 등)</label>
+<textarea id="all" rows="4" placeholder="예: POV 자막 조금 더 크게, 말 자막도 넣어줘, 잔잔한 배경음악"></textarea>
+<div class="count" id="cnt">아직 바꾼 곳이 없어요</div>
+<button class="btn pri" id="send" type="button">피드백 보내기</button>
+<button class="btn sec" id="copy" type="button">피드백 복사</button>
+<div id="msg" role="status"></div>
+</aside>
+<main>
+<h2>남긴 구간</h2><div id="keep"></div>
+<h2 class="cut">잘라낸 부분 · 살리고 싶으면 체크</h2><div id="cuts"></div>
+</main>
+</div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent);
+const OPTS=["장면 그대로","이 구간 빼기","천천히 확대 (줌인)","빠르게 확대 (강조)","말 자막 크게 강조","이모지/아이콘 넣기","효과음 넣기","배경음악 시작"];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='__KEY__';
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const v=document.getElementById('v');let mode='keep';
+const setSrc=m=>{if(mode===m)return;mode=m;v.src=m==='keep'?'reel.mp4':'cuts.mp4';tk.classList.toggle('on',m==='keep');tc.classList.toggle('on',m==='cuts')};
+const tk=document.getElementById('tk'),tc=document.getElementById('tc');
+tk.onclick=()=>setSrc('keep');tc.onclick=()=>setSrc('cuts');
+const play=(m,a)=>{setSrc(m);const go=()=>{v.currentTime=a+0.01;v.play().catch(()=>{})};v.readyState>=1?go():v.addEventListener('loadedmetadata',go,{once:true});window.scrollTo({top:0,behavior:'smooth'})};
+document.getElementById('keep').innerHTML=D.keep.map(k=>`<div class="card" id="k${k.n}" data-n="${k.n}">
+<img src="${k.img}" alt="${k.n}번 장면" data-play="keep" data-a="${k.a}">
+<div><div class="hd"><b>${k.n}번</b><span>${k.a.toFixed(1)}~${k.b.toFixed(1)}초 · 원본 ${k.os.toFixed(1)}~${k.oe.toFixed(1)}초</span><a data-play="keep" data-a="${k.a}">눌러서 보기</a></div>
+<textarea rows="2" data-f="text" aria-label="${k.n}번 대사">${esc(k.text)}</textarea>
+<div class="row"><select data-f="opt" aria-label="${k.n}번 장면">${OPTS.map(o=>`<option>${o}</option>`).join('')}</select>
+<input data-f="memo" placeholder="장면 메모 (예: 여기서 잠깐 멈춤 살려줘)" aria-label="${k.n}번 메모"></div></div></div>`).join('');
+document.getElementById('cuts').innerHTML=D.cuts.map(c=>`<div class="card cutcard" id="c${c.n}" data-c="${c.n}">
+<img src="${c.img}" alt="잘린 ${c.n}번 장면" data-play="cuts" data-a="${c.a}">
+<div><div class="hd"><b>잘린 ${c.n}번</b><span>원본 ${c.os.toFixed(1)}~${c.oe.toFixed(1)}초</span><a data-play="cuts" data-a="${c.a}">눌러서 듣기</a></div>
+<textarea rows="1" readonly aria-label="잘린 ${c.n}번 대사">${esc(c.text)}</textarea>
+<div class="why">${esc(c.why)}</div>
+<label class="restore"><input type="checkbox" data-f="restore"> 이 부분 다시 살리기</label>
+<input data-f="memo" placeholder="메모 (선택)" aria-label="잘린 ${c.n}번 메모"></div></div>`).join('');
+document.body.addEventListener('click',e=>{const p=e.target.closest('[data-play]');if(p)play(p.dataset.play,+p.dataset.a)});
+const card=id=>document.getElementById(id);
+// restore saved draft
+for(const[id,s]of Object.entries(saved.cards||{})){const c=card(id);if(!c)continue;for(const[f,val]of Object.entries(s)){const el=c.querySelector(`[data-f="${f}"]`);if(!el)continue;el.type==='checkbox'?el.checked=val:el.value=val}}
+if(saved.all)document.getElementById('all').value=saved.all;
+function collect(){const out={all:document.getElementById('all').value.trim(),keep:[],cuts:[]};
+D.keep.forEach(k=>{const c=card('k'+k.n);const text=c.querySelector('[data-f=text]').value.trim(),opt=c.querySelector('[data-f=opt]').value,memo=c.querySelector('[data-f=memo]').value.trim();
+const ch=text!==k.text||opt!==OPTS[0]||memo;c.classList.toggle('chg',!!ch);if(ch)out.keep.push({n:k.n,range:`${k.a.toFixed(1)}~${k.b.toFixed(1)}초`,before:k.text,text:text!==k.text?text:null,opt:opt!==OPTS[0]?opt:null,memo:memo||null})});
+D.cuts.forEach(k=>{const c=card('c'+k.n);const r=c.querySelector('[data-f=restore]').checked,memo=c.querySelector('[data-f=memo]').value.trim();c.classList.toggle('chg',r||!!memo);if(r||memo)out.cuts.push({n:k.n,text:k.text,restore:r,memo:memo||null})});
+return out}
+function toText(o){const L=['[__TITLE__ 편집본 __VER__ 피드백]'];if(o.all)L.push('전체: '+o.all);
+o.keep.forEach(k=>{const p=[];if(k.text)p.push(`대사 "${k.before}" → "${k.text}"`);if(k.opt)p.push('장면: '+k.opt);if(k.memo)p.push('메모: '+k.memo);L.push(`${k.n}번 (${k.range}): `+p.join(' / '))});
+o.cuts.forEach(c=>{const p=[];if(c.restore)p.push('다시 살려줘');if(c.memo)p.push('메모: '+c.memo);L.push(`잘린 ${c.n}번 ("${c.text}"): `+p.join(' / '))});
+if(L.length===1)L.push('수정 없음. 이대로 좋아요.');return L.join('\n')}
+function refresh(){const o=collect();const n=o.keep.length+o.cuts.length+(o.all?1:0);document.getElementById('cnt').textContent=n?`바꾼 곳 ${n}개`:'아직 바꾼 곳이 없어요';
+const s={all:document.getElementById('all').value,cards:{}};document.querySelectorAll('.card').forEach(c=>{const m={};c.querySelectorAll('[data-f]').forEach(el=>{m[el.dataset.f]=el.type==='checkbox'?el.checked:el.value});s.cards[c.id]=m});try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}return o}
+document.body.addEventListener('input',refresh);document.body.addEventListener('change',refresh);refresh();
+const msg=document.getElementById('msg');
+async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
+document.getElementById('copy').onclick=async()=>{const ok=await copyTxt(toText(refresh()));msg.style.color='';msg.textContent=ok?'복사했어요. 대화창에 붙여 주세요.':'복사가 막혔어요. 피드백 보내기를 눌러주세요.'};
+let db=null;(async()=>{try{db=await claude.use('db')}catch(e){}})();
+document.getElementById('send').onclick=async()=>{const o=refresh(),t=toText(o);msg.textContent='보내는 중…';
+try{if(!db)db=await claude.use('db');if(!db)throw 0;
+await db.doc('feedback/v__VER__').set({text:t,data:JSON.stringify(o),at:new Date().toISOString()});
+await copyTxt(t);msg.textContent='보냈어요. 대화창에 "피드백 보냈어"라고만 말해주시면 반영할게요.'}
+catch(e){const ok=await copyTxt(t);msg.textContent=ok?'저장이 안 돼서 대신 복사했어요. 대화창에 붙여 주세요.':'저장이 안 됐어요. 피드백 복사를 눌러주세요.'}};
+}
+</script></body></html>
