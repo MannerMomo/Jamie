@@ -25,10 +25,10 @@ for i,(sp,name,cl) in enumerate(P["segs"],1):
             clip(src,ps,pe,png,out);lst.append(out);t+=pe-ps
         texts.append(txt.replace("|"," "))
     meta.append({"n":i,"who":"나" if sp=="A" else "코치","name":name,"a":round(a,2),"b":round(t,2),"src":os.path.basename(SRC[sp]),"os":cl[0][1],"oe":cl[-1][2],"text":" / ".join(texts)})
-# ending card over last coach frames + freeze
-ending(P["pov"],P["ending"],"parts/end.png")
-subprocess.run(["ffmpeg","-v","error","-y","-ss",f"{LAST_END or cl[-1][2]:.3f}","-i",SRC["C"],"-i","parts/end.png","-filter_complex","[0:v]fps=30,tpad=stop_mode=clone:stop_duration=3[b];[b][1:v]overlay=0:0,fade=t=in:d=0.4:alpha=0,format=yuv420p[v];[0:a]afade=t=out:st=1.4:d=0.4,apad[a]","-map","[v]","-map","[a]","-t",str(P["ending_dur"]),"-c:v","libx264","-preset","medium","-crf","18","-c:a","pcm_s16le","-ar","48000","-ac","2","parts/pend.mov"],check=True)
-lst.append("parts/pend.mov");meta.append({"n":len(meta)+1,"who":"엔딩","name":"엔딩 자막","a":round(t,2),"b":round(t+P["ending_dur"],2),"src":"","os":LAST_END or 0,"oe":None,"text":P["ending"].replace("\n"," ")})
+# ending card over the last speaker's frames + freeze (last speaker may be 나 or 코치)
+ending(P["pov"],P["ending"],"parts/end.png");END_SRC=SRC[cl[-1][0]]
+subprocess.run(["ffmpeg","-v","error","-y","-ss",f"{LAST_END or cl[-1][2]:.3f}","-i",END_SRC,"-i","parts/end.png","-filter_complex","[0:v]fps=30,tpad=stop_mode=clone:stop_duration=3[b];[b][1:v]overlay=0:0,fade=t=in:d=0.4:alpha=0,format=yuv420p[v];[0:a]afade=t=out:st=1.4:d=0.4,apad[a]","-map","[v]","-map","[a]","-t",str(P["ending_dur"]),"-c:v","libx264","-preset","medium","-crf","18","-c:a","pcm_s16le","-ar","48000","-ac","2","parts/pend.mov"],check=True)
+lst.append("parts/pend.mov");meta.append({"n":len(meta)+1,"who":"엔딩","name":"엔딩 자막","a":round(t,2),"b":round(t+P["ending_dur"],2),"src":"","os":LAST_END or cl[-1][2],"oe":None,"text":P["ending"].replace("\n"," ")})
 open("parts/list.txt","w").write("".join(f"file '{os.path.basename(x)}'\n" for x in lst))
 subprocess.run(["ffmpeg","-v","error","-y","-f","concat","-safe","0","-i","parts/list.txt","-c:v","copy","-af","loudnorm=I=-14:TP=-1.5:LRA=11","-c:a","aac","-b:a","192k","-ar","48000","-movflags","+faststart",OUT],check=True)
 json.dump(meta,open(os.path.splitext(OUT)[0]+".meta.json","w"),ensure_ascii=False,indent=1);print("done",t+P["ending_dur"])
